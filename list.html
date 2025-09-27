@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Todo Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f6f6;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      width: 80%;
+      margin: 40px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #333;
+    }
+    .todo-input {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .todo-input input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+    }
+    .todo-input button {
+      padding: 10px 15px;
+      background: #007BFF;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .todo-input button:hover {
+      background: #0056b3;
+    }
+    .filters {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .filters button {
+      flex: 1;
+      padding: 10px;
+      background: #17a2b8;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .filters button:hover {
+      background: #11707f;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    li.done span {
+      text-decoration: line-through;
+      color: red;
+    }
+    .actions button {
+      margin-left: 5px;
+      border: none;
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 3px;
+    }
+    .actions .edit {
+      background: #ffc107;
+      color: #000;
+    }
+    .actions .delete {
+      background: #dc3545;
+      color: white;
+    }
+    .actions .toggle {
+      background: #28a745;
+      color: white;
+    }
+    .delete-btns {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    .delete-btns button {
+      flex: 1;
+      margin: 0 5px;
+      padding: 10px;
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .delete-btns button:hover {
+      background: #a71d2a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Todo Manager</h1>
+    <div class="todo-input">
+      <input type="text" id="new-task" placeholder="Enter new task">
+      <button id="add-task-btn">Add Task</button>
+    </div>
+
+    <h2>Todo List</h2>
+    <div class="filters">
+      <button id="filter-all">All</button>
+      <button id="filter-done">Done</button>
+      <button id="filter-todo">Todo</button>
+    </div>
+    <ul id="tasks-list"></ul>
+
+    <div class="delete-btns">
+      <button id="delete-done-btn">Delete Done Tasks</button>
+      <button id="delete-all-btn">Delete All Tasks</button>
+    </div>
+  </div>
+
+  <script>
+    class StorageManager {
+      static saveTasks(tasks) {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+      }
+      static loadTasks() {
+        return JSON.parse(localStorage.getItem("tasks")) || [];
+      }
+    }
+
+    class Task {
+      constructor(text, done = false) {
+        this.text = text;
+        this.done = done;
+      }
+    }
+
+    class TodoApp {
+      constructor() {
+        this.tasks = StorageManager.loadTasks();
+        this.taskList = document.getElementById("tasks-list");
+        this.newTaskInput = document.getElementById("new-task");
+        this.addTaskBtn = document.getElementById("add-task-btn");
+        this.filterAllBtn = document.getElementById("filter-all");
+        this.filterDoneBtn = document.getElementById("filter-done");
+        this.filterTodoBtn = document.getElementById("filter-todo");
+        this.deleteDoneBtn = document.getElementById("delete-done-btn");
+        this.deleteAllBtn = document.getElementById("delete-all-btn");
+        this.filter = "all";
+        this.bindEvents();
+        this.render();
+      }
+
+      bindEvents() {
+        this.addTaskBtn.addEventListener("click", () => this.addTask());
+        this.filterAllBtn.addEventListener("click", () => { this.filter = "all"; this.render(); });
+        this.filterDoneBtn.addEventListener("click", () => { this.filter = "done"; this.render(); });
+        this.filterTodoBtn.addEventListener("click", () => { this.filter = "todo"; this.render(); });
+        this.deleteDoneBtn.addEventListener("click", () => this.deleteDoneTasks());
+        this.deleteAllBtn.addEventListener("click", () => this.deleteAllTasks());
+      }
+
+      addTask() {
+        const text = this.newTaskInput.value.trim();
+        if (text.length < 3) {
+          alert("Task must be at least 3 characters long!");
+          return;
+        }
+        this.tasks.push(new Task(text));
+        this.newTaskInput.value = "";
+        this.saveAndRender();
+      }
+
+      toggleTask(index) {
+        this.tasks[index].done = !this.tasks[index].done;
+        this.saveAndRender();
+      }
+
+      editTask(index) {
+        const newText = prompt("Edit task:", this.tasks[index].text);
+        if (newText && newText.trim().length >= 3) {
+          this.tasks[index].text = newText.trim();
+          this.saveAndRender();
+        }
+      }
+
+      deleteTask(index) {
+        this.tasks.splice(index, 1);
+        this.saveAndRender();
+      }
+
+      deleteDoneTasks() {
+        this.tasks = this.tasks.filter(task => !task.done);
+        this.saveAndRender();
+      }
+
+      deleteAllTasks() {
+        if (confirm("Are you sure you want to delete all tasks?")) {
+          this.tasks = [];
+          this.saveAndRender();
+        }
+      }
+
+      saveAndRender() {
+        StorageManager.saveTasks(this.tasks);
+        this.render();
+      }
+
+      render() {
+        this.taskList.innerHTML = "";
+        this.tasks.forEach((task, index) => {
+          if (this.filter === "done" && !task.done) return;
+          if (this.filter === "todo" && task.done) return;
+          const li = document.createElement("li");
+          if (task.done) li.classList.add("done");
+          const span = document.createElement("span");
+          span.textContent = task.text;
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const toggleBtn = document.createElement("button");
+          toggleBtn.textContent = task.done ? "Undo" : "Done";
+          toggleBtn.className = "toggle";
+          toggleBtn.onclick = () => this.toggleTask(index);
+          const editBtn = document.createElement("button");
+          editBtn.textContent = "Edit";
+          editBtn.className = "edit";
+          editBtn.onclick = () => this.editTask(index);
+          const deleteBtn = document.createElement("button");
+          deleteBtn.textContent = "Delete";
+          deleteBtn.className = "delete";
+          deleteBtn.onclick = () => this.deleteTask(index);
+          actions.appendChild(toggleBtn);
+          actions.appendChild(editBtn);
+          actions.appendChild(deleteBtn);
+          li.appendChild(span);
+          li.appendChild(actions);
+          this.taskList.appendChild(li);
+        });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const app = new TodoApp();
+      // Default tasks you asked for
+      if (app.tasks.length === 0) {
+        app.tasks = [
+          new Task("Welcome to Todo manager Task"),
+          new Task("In this Task you are going to build your own custom logic to create todo manager"),
+          new Task("Task objectives is:"),
+          new Task("a. DOM manipulation"),
+          new Task("b. Event Handling"),
+          new Task("c. Data storing (Sessions or cookies)"),
+          new Task("d. Structuring and Organizing Code."),
+          new Task("e. Form Validation"),
+          new Task("t. CRUD operations"),
+          new Task("g. Working with arrays and objects."),
+          new Task("In Modular Javascript and ES6")
+        ];
+        app.saveAndRender();
+      }
+    });
+  </script>
+</body>
+</html>
